@@ -610,8 +610,10 @@ mod_elections_server <- function(id){
             prec_map <- ky_precincts_22
           }else if(input$select_year == 2023){
             prec_map <- ky_precincts_23
-          }else{
+          }else if(input$select_year == 2024){
             prec_map <- ky_precincts_24
+          }else{
+            prec_map <- ky_precincts_26
           }
 
           map_data_shp <- prec_map %>%

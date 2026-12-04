@@ -73,6 +73,8 @@ ky_precincts <- read_sf_table("precincts")
 ky_precincts_22 <- read_sf_table("precincts_22") %>% mutate(VTDST = paste0('00',PRECINCT))
 ky_precincts_23 <- read_sf_table("precincts_24") %>% mutate(VTDST = paste0('00',PRECINCT))
 ky_precincts_24 <- read_sf_table("precincts_general_24") %>% mutate(VTDST = paste0('00',PRECINCT))
+# 2026 precinct lines; built by data-raw/load_precincts_2026.R
+ky_precincts_26 <- read_sf_table("precincts_general_26") %>% mutate(VTDST = paste0('00',PRECINCT))
 house_plan <- read_sf_table("house_plan")
 house_plan_hcs <- read_sf_table("house_plan_hcs")
 house_plan_dem <- read_sf_table("house_plan_dem")
