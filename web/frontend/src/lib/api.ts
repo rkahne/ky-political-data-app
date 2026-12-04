@@ -13,6 +13,8 @@ export interface RaceOption {
 	/** Primaries only: DEM | REP | __UNLABELED__ | __ALL__ */
 	party: string | null;
 	label: string;
+	/** Set when the race name covers several separate county contests: this contest's counties */
+	counties?: string[] | null;
 }
 
 export interface RaceGroup {

@@ -11,11 +11,15 @@
 	let { chamber, summary, members, year }: Props = $props();
 
 	let show = $state<'all' | VoteCode>('all');
+	let party = $state<'all' | 'Democratic' | 'Republican' | 'Other'>('all');
+	const partyOf = (m: MemberVote) => (m.party === 'Democratic' || m.party === 'Republican' ? m.party : 'Other');
 	const total = $derived(summary.reduce((n, r) => n + r.total, 0));
 	const yea = $derived(summary.find((r) => r.vote === 'YEA')?.total ?? 0);
 	const nay = $derived(summary.find((r) => r.vote === 'NAY')?.total ?? 0);
 	const hasOther = $derived(summary.some((r) => r.Other > 0));
-	const visible = $derived(show === 'all' ? members : members.filter((m) => m.vote === show));
+	const visible = $derived(
+		members.filter((m) => (show === 'all' || m.vote === show) && (party === 'all' || partyOf(m) === party))
+	);
 </script>
 
 <section class="card chamber">
@@ -55,12 +59,20 @@
 
 	<div class="member-head">
 		<span class="label">Members</span>
-		<select class="control small" bind:value={show} aria-label="Filter {chamber} members by vote">
-			<option value="all">All ({members.length})</option>
-			{#each summary as r (r.vote)}
-				<option value={r.vote}>{VOTE_LABEL[r.vote]} ({r.total})</option>
-			{/each}
-		</select>
+		<div class="member-filters">
+			<select class="control small" bind:value={party} aria-label="Filter {chamber} members by party">
+				<option value="all">All parties</option>
+				<option value="Democratic">Democrats</option>
+				<option value="Republican">Republicans</option>
+				{#if hasOther}<option value="Other">Unknown</option>{/if}
+			</select>
+			<select class="control small" bind:value={show} aria-label="Filter {chamber} members by vote">
+				<option value="all">All votes ({members.length})</option>
+				{#each summary as r (r.vote)}
+					<option value={r.vote}>{VOTE_LABEL[r.vote]} ({r.total})</option>
+				{/each}
+			</select>
+		</div>
 	</div>
 	<ul class="members">
 		{#each visible as m (m.id)}
@@ -73,6 +85,8 @@
 				{/if}
 				<VoteBadge vote={m.vote} />
 			</li>
+		{:else}
+			<li class="muted">No members match.</li>
 		{/each}
 	</ul>
 </section>
@@ -125,6 +139,10 @@
 		justify-content: space-between;
 		align-items: center;
 		margin: 16px 0 6px;
+	}
+	.member-filters {
+		display: flex;
+		gap: 6px;
 	}
 	.member-head .label {
 		margin: 0;

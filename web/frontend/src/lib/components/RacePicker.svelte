@@ -43,7 +43,8 @@
 		input.blur();
 	}
 
-	const same = (a: RaceOption | null, b: RaceOption | null) => !!a && !!b && a.race === b.race && a.party === b.party;
+	const key = (o: RaceOption) => `${o.race}|${o.party}|${(o.counties ?? []).join(',')}`;
+	const same = (a: RaceOption | null, b: RaceOption | null) => !!a && !!b && key(a) === key(b);
 
 	function scrollActive() {
 		list?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -92,7 +93,7 @@
 		<ul id="race-list" role="listbox" bind:this={list}>
 			{#each filtered as g (g.group)}
 				<li class="group" role="presentation">{g.group}</li>
-				{#each g.options as o (o.race + '|' + o.party)}
+				{#each g.options as o (key(o))}
 					{@const i = flat.indexOf(o)}
 					<li
 						role="option"

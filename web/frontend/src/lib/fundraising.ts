@@ -77,8 +77,52 @@ export interface CandidateDetail {
 	by_county: { counties: { county: string; amount: number; contributions: number }[]; unmatched: number };
 	by_state: { state: string; amount: number; contributions: number }[];
 	top_contributors: { name: string; type: string; amount: number; contributions: number; city: string; state: string }[];
+	/** Independent expenditures for / against this candidate in this election */
+	outside: { committee_key: string; group: string; position: 'Supported' | 'Opposed'; amount: number; reports: number }[];
 	contributions: Contribution[];
 	expenditures: Expenditure[];
+}
+
+export interface OutsideGroup {
+	committee_key: string;
+	committee: string;
+	committee_type: string;
+	raised: number;
+	spent: number;
+	contributions: number;
+	expenditures: number;
+	ie_support: number;
+	ie_oppose: number;
+}
+
+export interface OutsideTarget {
+	candidate: string;
+	office: string;
+	election_date: string;
+	position: 'Supported' | 'Opposed';
+	amount: number;
+	reports: number;
+}
+
+export interface OutsideDetail extends Omit<OutsideGroup, 'contributions' | 'expenditures'> {
+	summary: {
+		raised: number;
+		spent: number;
+		contributions: number;
+		unique_contributors: number;
+		from_kentucky: number;
+		from_organizations: number;
+		ie_support: number;
+		ie_oppose: number;
+	};
+	timeline: { date: string; raised: number; spent: number }[];
+	top_contributors: CandidateDetail['top_contributors'];
+	by_state: CandidateDetail['by_state'];
+	targets: OutsideTarget[];
+	top_recipients: { recipient: string; amount: number; payments: number }[];
+	contributions: { contributor: string | null; amount: number; date: string | null; city: string | null; state: string | null; occupation: string | null; employer: string | null; type: string | null }[];
+	expenditures: { recipient: string | null; amount: number; date: string | null; purpose: string | null; ie: boolean | null; code: string | null }[];
+	ie_reports: { candidate: string; office: string; position: string; amount: number; date: string | null; paid_to: string | null; election_date: string }[];
 }
 
 async function get<T>(f: Fetch, path: string): Promise<T> {
@@ -91,6 +135,8 @@ async function get<T>(f: Fetch, path: string): Promise<T> {
 }
 
 export const fund = {
+	outside: (f: Fetch, year?: number) => get<OutsideGroup[]>(f, `/outside${year ? `?year=${year}` : ''}`),
+	outsideGroup: (f: Fetch, key: string) => get<OutsideDetail>(f, `/outside/${encodeURIComponent(key)}`),
 	elections: (f: Fetch) => get<FundElection[]>(f, '/elections'),
 	offices: (f: Fetch, date: string) => get<OfficeGroup[]>(f, `/${date}/offices`),
 	candidates: (f: Fetch, date: string, office: string) =>
@@ -109,6 +155,8 @@ export interface Column<R> {
 	num?: boolean;
 	fmt?: (v: unknown) => string;
 }
+
+export const outsideHref = (key: string) => `/fundraising/outside/${encodeURIComponent(key)}`;
 
 export const candidateHref = (date: string, office: string, candidate: string) =>
 	`/fundraising/${date}/candidate?${new URLSearchParams({ office, c: candidate })}`;

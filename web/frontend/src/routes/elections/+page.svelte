@@ -32,7 +32,10 @@
 	let error = $state<string | null>(null);
 
 	const elections = $derived(years.find((y) => y.year === year)?.elections ?? []);
-	const allCounties = $derived(results?.all_counties ?? []);
+	// A contest choice ("BOARD OF EDUCATION ... — Fayette County") limits everything
+	// to its counties; `counties` is the user's narrower pick within that (empty = all).
+	const scope = $derived(choice?.counties ?? results?.all_counties ?? []);
+	const effectiveCounties = () => (counties.length ? counties : (choice?.counties ?? []));
 
 	let racesCtl: AbortController | undefined;
 	let resultsCtl: AbortController | undefined;
@@ -62,8 +65,7 @@
 		year = years.some((x) => x.year === y) ? y : years[0].year;
 		election = pickElection(p.get('type'));
 		level = p.get('level') === 'county' ? 'county' : 'precinct';
-		counties = p.get('counties')?.split(',').filter(Boolean) ?? [];
-		await loadRaces({ race: p.get('race'), party: p.get('party') });
+		await loadRaces({ race: p.get('race'), party: p.get('party'), counties: p.get('counties')?.split(',').filter(Boolean) ?? [] });
 	});
 
 	function pickElection(want: string | null): Election {
@@ -73,7 +75,7 @@
 	}
 
 	/** Load the picker for year/election, then keep the same race if it exists. */
-	async function loadRaces(want?: { race: string | null; party: string | null }) {
+	async function loadRaces(want?: { race: string | null; party: string | null; counties: string[] }) {
 		if (year == null || destroyed) return;
 		racesCtl?.abort();
 		const ctl = (racesCtl = new AbortController());
@@ -88,13 +90,19 @@
 			if (!ctl.signal.aborted) loadingRaces = false;
 		}
 		const opts = groups.flatMap((g) => g.options);
-		const prefer = want?.race ? want : choice;
-		choice =
-			(prefer &&
-				(opts.find((o) => o.race === prefer.race && o.party === (prefer.party ?? null)) ??
-					opts.find((o) => o.race === prefer.race))) ||
-			opts[0] ||
-			null;
+		const prefer = want?.race ? want : choice ? { race: choice.race, party: choice.party, counties: effectiveCounties() } : null;
+		let next: RaceOption | null = null;
+		if (prefer) {
+			const same = opts.filter((o) => o.race === prefer.race && o.party === (prefer.party ?? null));
+			const sameRace = same.length ? same : opts.filter((o) => o.race === prefer.race);
+			// Several county contests share the name: keep the one in the same county
+			next = sameRace.find((o) => o.counties?.includes(prefer.counties[0])) ?? sameRace[0] ?? null;
+		}
+		choice = next ?? opts[0] ?? null;
+		// Keep a narrower county pick only if it fits inside the chosen contest
+		const wanted = prefer?.counties ?? [];
+		const fits = wanted.filter((c) => !choice?.counties || choice.counties.includes(c));
+		counties = fits.length && fits.length !== choice?.counties?.length ? fits : [];
 		await loadResults();
 	}
 
@@ -109,7 +117,7 @@
 		loadingResults = true;
 		error = null;
 		try {
-			results = await api.results(year, election, choice.race, choice.party, counties, ctl.signal);
+			results = await api.results(year, election, choice.race, choice.party, effectiveCounties(), ctl.signal);
 			syncUrl();
 		} catch (e) {
 			if (!isAbort(e)) error = message(e);
@@ -126,20 +134,19 @@
 		if (choice) q.set('race', choice.race);
 		if (choice?.party) q.set('party', choice.party);
 		if (level !== 'precinct') q.set('level', level);
-		if (counties.length) q.set('counties', counties.join(','));
+		const eff = effectiveCounties();
+		if (eff.length) q.set('counties', eff.join(','));
 		goto(`?${q}`, { state: {}, shallow: true, replace: true });
 	}
 
 	function setYear(y: number) {
 		year = y;
 		election = pickElection(election);
-		counties = [];
 		loadRaces();
 	}
 
 	function setElection(e: Election) {
 		election = e;
-		counties = [];
 		loadRaces();
 	}
 
@@ -208,7 +215,7 @@
 				</div>
 				<div>
 					<span class="label">Counties</span>
-					<CountyPicker options={allCounties} selected={counties} onchange={setCounties} />
+					<CountyPicker options={scope} selected={counties} onchange={setCounties} />
 				</div>
 			</div>
 		</div>

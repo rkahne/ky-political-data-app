@@ -20,7 +20,7 @@ re-implements the office classification.
 | Elections | ported — precinct maps statewide (no 1,000-precinct limit), shareable URLs, CSV export |
 | Legislation | ported — bill explorer with search/filters, bill pages (votes by party, member list, actions), legislator pages, daily actions; every view has its own URL |
 | Fundraising | ported — elections → office leaderboard → candidate page (summary tiles, money over time, donor size, top contributors, giving by county / out of state, itemized contributions & expenditures with CSV) |
-| Redistricting, Candidates 2026 | not yet ported (still in Shiny) |
+| Redistricting, Candidates 2026 | dropped from the new app |
 
 ## Run locally
 

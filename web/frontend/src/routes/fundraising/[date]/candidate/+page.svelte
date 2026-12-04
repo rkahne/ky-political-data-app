@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fmtDate, fmtMoney, fmtPct, titleCase } from '#lib/format.ts';
-	import { TYPE_LABEL, type Column, type Contribution, type Expenditure } from '#lib/fundraising.ts';
+	import { TYPE_LABEL, outsideHref, type Column, type Contribution, type Expenditure } from '#lib/fundraising.ts';
 	import BurnChart from '#lib/components/fund/BurnChart.svelte';
 	import DonorHistogram from '#lib/components/fund/DonorHistogram.svelte';
 	import CountyGivingMap from '#lib/components/fund/CountyGivingMap.svelte';
@@ -110,6 +110,26 @@
 		</table>
 	</section>
 </div>
+
+{#if d.outside?.length}
+	<section class="card outside">
+		<h2>Outside spending in this race</h2>
+		<p class="muted small">Independent expenditures reported to KREF that name {d.name}</p>
+		<table class="list-table">
+			<thead><tr><th>Group</th><th>Position</th><th class="num">Amount</th><th class="num">Reports</th></tr></thead>
+			<tbody>
+				{#each d.outside as o (o.committee_key + o.position)}
+					<tr>
+						<td><a href={outsideHref(o.committee_key)}>{o.group}</a></td>
+						<td>{o.position === 'Supported' ? 'Supported' : 'Opposed'} {d.name}</td>
+						<td class="num">{fmtMoney(o.amount)}</td>
+						<td class="num">{o.reports}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</section>
+{/if}
 
 <div class="tabs" role="tablist">
 	<button role="tab" aria-selected={tab === 'contributions'} onclick={() => (tab = 'contributions')}>
@@ -231,6 +251,9 @@
 		display: flex;
 		gap: 4px;
 		margin-top: 20px;
+	}
+	.outside {
+		margin-top: 16px;
 	}
 	.tabs button {
 		padding: 8px 14px;

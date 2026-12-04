@@ -59,3 +59,21 @@ def test_labels_and_title_case():
     assert fr.election_label(date(2025, 12, 16), ["SPECIAL"]) == "Special Dec 2025"
     assert fr.title_case("MAGISTRATE/JUSTICE OF THE PEACE") == "Magistrate/Justice of the Peace"
     assert fr.title_case("MAYOR (J2)") == "Mayor (J2)"
+
+
+def test_ie_candidate_name_matching():
+    assert fr.matches_candidate("David W. Osborne", "OSBORNE_DAVID")
+    assert fr.matches_candidate("Killian Timoney", "TIMONEY_KILLIAN")
+    assert fr.matches_candidate("Julie Raque Adams", "RAQUE ADAMS_JULIE")
+    assert fr.matches_candidate("George Brown Jr.", "BROWN_GEORGE")
+    assert fr.matches_candidate("Ken Fleming", "FLEMING_KENNETH")
+    assert not fr.matches_candidate("Diane Osborne", "OSBORNE_DAVID")
+    assert not fr.matches_candidate("", "OSBORNE_DAVID")
+
+
+def test_ie_by_candidate_sums_by_position():
+    rows = [{"candidate_name": "A B", "office": "X", "election_date": date(2026, 11, 3), "support_oppose": "Supported", "amount": 10},
+            {"candidate_name": "A B", "office": "X", "election_date": date(2026, 11, 3), "support_oppose": "Supported", "amount": 5},
+            {"candidate_name": "A B", "office": "X", "election_date": date(2026, 11, 3), "support_oppose": "Opposed", "amount": 1}]
+    out = fr.ie_by_candidate(rows)
+    assert [(o["position"], o["amount"], o["reports"]) for o in out] == [("Supported", 15, 2), ("Opposed", 1, 1)]

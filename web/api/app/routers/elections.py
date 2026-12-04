@@ -1,10 +1,11 @@
+from functools import lru_cache
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
 from .. import lookups
 from ..db import fetch_all
-from ..offices import ALL, UNLABELED, general_choices, primary_choices
+from ..offices import ALL, UNLABELED, contests_by_race, general_choices, primary_choices, split_by_contest
 from ..results import summarize
 
 router = APIRouter(prefix="/api/elections", tags=["elections"])
@@ -22,14 +23,26 @@ def years() -> list[dict]:
     return [{"year": y, "elections": sorted(e)} for y, e in sorted(out.items(), reverse=True)]
 
 
+@lru_cache(maxsize=32)
+def _contests(year: int, election: str) -> dict[str, list[list[str]]]:
+    rows = fetch_all(
+        "SELECT DISTINCT race, lower(county) AS county, candidate FROM election_data WHERE year = %s AND election = %s",
+        (year, election))
+    return contests_by_race(rows)
+
+
 @router.get("/{year}/{election}/races")
 def races(year: int, election: Election) -> list[dict]:
-    """Grouped, sorted picker choices. Primaries are split by party."""
+    """Grouped, sorted picker choices. Primaries are split by party, and races that
+    reuse one name for separate county elections (school boards, county offices)
+    are split into one choice per contest, carrying that contest's counties."""
     if election == "primary" and lookups.primary_party.get(year):
-        return primary_choices(lookups.primary_party[year], lookups.race_lookup)
-    rows = fetch_all("SELECT DISTINCT race FROM election_data WHERE year = %s AND election = %s",
-                     (year, election))
-    return general_choices([r["race"] for r in rows], lookups.race_lookup)
+        groups = primary_choices(lookups.primary_party[year], lookups.race_lookup)
+    else:
+        rows = fetch_all("SELECT DISTINCT race FROM election_data WHERE year = %s AND election = %s",
+                         (year, election))
+        groups = general_choices([r["race"] for r in rows], lookups.race_lookup)
+    return split_by_contest(groups, _contests(year, election))
 
 
 @router.get("/{year}/{election}/results")

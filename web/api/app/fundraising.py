@@ -164,3 +164,35 @@ def top_contributors(contribs: list[dict], n: int = 15) -> list[dict]:
         t["amount"] += r["amount"] or 0
         t["contributions"] += 1
     return sorted(totals.values(), key=lambda t: -t["amount"])[:n]
+
+
+_SUFFIXES = {"JR", "SR", "II", "III", "IV"}
+
+
+def _name_parts(name: str) -> tuple[str, str]:
+    """("David W. Osborne Jr.") -> ("OSBORNE", "DAVID")"""
+    words = [w for w in re.sub(r"[^A-Za-z ]", " ", name or "").upper().split() if w not in _SUFFIXES]
+    return (words[-1], words[0]) if words else ("", "")
+
+
+def matches_candidate(ie_name: str, candidate_key: str) -> bool:
+    """Does an IE report's candidate_name refer to candidate key LAST_FIRST?"""
+    last, _, first = candidate_key.partition("_")
+    l2, f2 = _name_parts(ie_name)
+    last_words = re.sub(r"[^A-Z ]", " ", last.upper()).split()
+    # First three letters, so nicknames still match (Ken/Kenneth, Dave/David)
+    # but different people sharing an initial don't (Diane/David).
+    return bool(l2) and l2 in last_words and f2[:3] == first.upper()[:3]
+
+
+def ie_by_candidate(rows: list[dict]) -> list[dict]:
+    """IE reports summed per (candidate, office, election, position)."""
+    out: dict[tuple, dict] = {}
+    for r in rows:
+        k = (r["candidate_name"], r["office"], r["election_date"], r["support_oppose"])
+        o = out.setdefault(k, {"candidate": r["candidate_name"], "office": r["office"],
+                               "election_date": r["election_date"], "position": r["support_oppose"],
+                               "amount": 0.0, "reports": 0})
+        o["amount"] += r["amount"] or 0
+        o["reports"] += 1
+    return sorted(out.values(), key=lambda o: -o["amount"])
