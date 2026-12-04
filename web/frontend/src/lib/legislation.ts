@@ -66,6 +66,8 @@ export interface Legislator {
 	chamber: 'House' | 'Senate';
 	district: number;
 	image: string | null;
+	/** Serves in the latest session (only current members have photos / LRC links) */
+	current: boolean;
 }
 
 export interface LegislatorDetail extends Legislator {

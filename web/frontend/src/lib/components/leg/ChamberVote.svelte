@@ -36,7 +36,7 @@
 				<th>Vote</th>
 				<th class="num">Dem</th>
 				<th class="num">Rep</th>
-				{#if hasOther}<th class="num" title="Members not in the current legislator roster">Former</th>{/if}
+				{#if hasOther}<th class="num" title="Members missing from the legislator roster">Unknown</th>{/if}
 				<th class="num">Total</th>
 			</tr>
 		</thead>
@@ -69,7 +69,7 @@
 					<a class="party-{m.party}" href="/legislation/{year}/legislators/{m.id}">{m.name}</a>
 					<span class="muted dist">{m.party?.[0] ?? ''}-{m.district}</span>
 				{:else}
-					<span class="muted">Former member #{m.id}</span>
+					<span class="muted">Unknown member #{m.id}</span>
 				{/if}
 				<VoteBadge vote={m.vote} />
 			</li>

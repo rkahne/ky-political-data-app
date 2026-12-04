@@ -71,8 +71,11 @@ with `Cache-Control: public, max-age=86400`, so nginx can cache them.
   flagged `passed` imply both chamber flags (the per-chamber flags are 0 on 60
   passed 2026 bills); members whose `img_src` holds a profile URL get their
   thumbnail derived as `house{district}` / `senate{100+district}`.
-- `legislative_legislators` only holds current members, so votes and sponsors
-  from past sessions by former members show as "Former member".
+- `legislative_legislators` should hold every member since 2017. The 2026 roster
+  refresh dropped former members; `data-raw/restore_former_legislators.R` adds
+  them back (run as the table owner). Ids still missing show as "Unknown member".
+- LRC thumbnails and profile links are per seat, not per person, so only
+  current members get a photo / LRC link.
 - LRC returns 403 to the `HeadlessChrome` user agent, so legislator photos are
   blank in headless browser tests; they load in normal browsers.
 

@@ -120,35 +120,57 @@ def bill(year: int, bill_num: str) -> dict:
     return out
 
 
+def _ga_col(year: int) -> sql.Identifier | None:
+    """Session-membership flag column for a year (ga_26), if the table has it."""
+    col = f"ga_{year % 100:02d}"
+    ok = fetch_all("SELECT 1 FROM information_schema.columns "
+                   "WHERE table_name = 'legislative_legislators' AND column_name = %s", (col,))
+    return sql.Identifier(col) if ok else None
+
+
+def _current_col() -> sql.Identifier | None:
+    latest = fetch_all("SELECT max(left(session, 4))::int AS y FROM legislative_metadata")[0]["y"]
+    return _ga_col(latest)
+
+
+def _member_select(where: sql.Composable) -> sql.Composed:
+    # LRC thumbnails are per seat (house94.jpg), not per person, so only current
+    # members get a photo; a former member's would show whoever holds the seat now.
+    cur = _current_col()
+    is_current = sql.SQL("{c}::text = ANY(%(flags)s)").format(c=cur) if cur else sql.SQL("false")
+    return sql.SQL("""SELECT legislator_id::int AS id, name, full_name, party, chamber,
+                             district::int AS district, img_src, lrc_link, {cur} AS current
+                      FROM legislative_legislators WHERE {where}""").format(cur=is_current, where=where)
+
+
+def _finish_member(r: dict) -> dict:
+    img = r.pop("img_src")
+    r["image"] = image_url(img, r["chamber"], r["district"]) if r["current"] else None
+    if not r["current"]:
+        r["lrc_link"] = None  # LRC profile links are per district too
+    return r
+
+
 @router.get("/{year}/legislators")
 def legislators(year: int) -> list[dict]:
     """Members flagged as serving in that session (ga_YY column)."""
     _session(year)
-    col = f"ga_{year % 100:02d}"
-    if not fetch_all("SELECT 1 FROM information_schema.columns WHERE table_name = 'legislative_legislators' "
-                     "AND column_name = %s", (col,)):
+    col = _ga_col(year)
+    if col is None:
         return []
-    q = sql.SQL("""SELECT legislator_id::int AS id, name, full_name, party, chamber, district::int AS district, img_src
-                   FROM legislative_legislators WHERE {c}::text = ANY(%s)
-                   ORDER BY chamber, district""").format(c=sql.Identifier(col))
-    rows = fetch_all(q, (list(_FLAG_TRUE),))
-    for r in rows:
-        r["image"] = image_url(r.pop("img_src"), r["chamber"], r["district"])
-    return rows
+    q = sql.SQL("{base} ORDER BY chamber, district").format(
+        base=_member_select(sql.SQL("{c}::text = ANY(%(flags)s)").format(c=col)))
+    return [_finish_member(r) for r in fetch_all(q, {"flags": list(_FLAG_TRUE)})]
 
 
 @router.get("/{year}/legislators/{legislator_id}")
 def legislator(year: int, legislator_id: int) -> dict:
     session = _session(year)
-    rows = fetch_all(
-        """SELECT legislator_id::int AS id, name, full_name, party, chamber, district::int AS district,
-                  img_src, lrc_link FROM legislative_legislators WHERE legislator_id = %s""",
-        (legislator_id,),
-    )
+    rows = fetch_all(_member_select(sql.SQL("legislator_id = %(id)s")),
+                     {"flags": list(_FLAG_TRUE), "id": legislator_id})
     if not rows:
         raise HTTPException(404, "Legislator not found")
-    out = rows[0]
-    out["image"] = image_url(out.pop("img_src"), out["chamber"], out["district"])
+    out = _finish_member(rows[0])
     votes = fetch_all(
         """SELECT v.bill_num, v.vote, m.title
            FROM legislative_votes v

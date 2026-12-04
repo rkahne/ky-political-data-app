@@ -29,9 +29,7 @@
 </div>
 
 {#if !isCurrent}
-	<p class="muted note">
-		Only members who still serve are in our legislator roster, so this list may be incomplete for past sessions.
-	</p>
+	<p class="muted note">Photos are shown for current members only.</p>
 {/if}
 
 {#each groups as g (g.chamber)}
