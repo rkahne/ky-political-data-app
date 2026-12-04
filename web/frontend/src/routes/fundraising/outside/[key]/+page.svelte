@@ -8,6 +8,9 @@
 	const g = $derived(data.group);
 	const s = $derived(g.summary);
 	const reportsReceipts = $derived(g.contributions.length > 0);
+	const reportsSpending = $derived(g.expenditures.length > 0);
+	let allTargets = $state(false);
+	const targets = $derived(allTargets ? g.targets : g.targets.slice(0, 15));
 	const maxTarget = $derived(Math.max(1, ...g.targets.map((t) => t.amount)));
 
 	let tab = $state<'contributions' | 'expenditures' | 'ie'>('contributions');
@@ -55,7 +58,7 @@
 
 <section class="tiles" aria-label="Summary">
 	<div class="tile hero"><span>Raised</span><strong>{reportsReceipts ? fmtMoney(s.raised) : 'Not reported'}</strong></div>
-	<div class="tile"><span>Spent</span><strong>{fmtMoney(s.spent)}</strong></div>
+	<div class="tile"><span>Spent</span><strong>{reportsSpending ? fmtMoney(s.spent) : 'Not reported'}</strong></div>
 	<div class="tile"><span>For candidates (IE reports)</span><strong>{fmtMoney(s.ie_support)}</strong></div>
 	<div class="tile"><span>Against candidates (IE reports)</span><strong>{fmtMoney(s.ie_oppose)}</strong></div>
 	{#if reportsReceipts}
@@ -65,8 +68,11 @@
 		<div class="tile"><span>From Kentucky</span><strong>{fmtPct(s.raised ? s.from_kentucky / s.raised : null, 0)}</strong></div>
 	{/if}
 </section>
-{#if !reportsReceipts}
-	<p class="muted small">This group hasn't reported contributions to KREF; national committees typically report their fundraising to the FEC or IRS instead.</p>
+{#if !reportsReceipts || !reportsSpending}
+	<p class="muted small">
+		This group hasn't filed {!reportsReceipts && !reportsSpending ? 'contribution or expenditure' : !reportsReceipts ? 'contribution' : 'expenditure'}
+		reports with KREF{g.targets.length ? '; its independent-expenditure reports are shown below' : ''}. National groups usually report to the FEC or IRS instead.
+	</p>
 {/if}
 
 <div class="grid">
@@ -83,7 +89,7 @@
 			<table class="list-table">
 				<thead><tr><th>Candidate</th><th>Office</th><th>Position</th><th class="c-bar">Amount</th></tr></thead>
 				<tbody>
-					{#each g.targets as t, i (i)}
+					{#each targets as t, i (i)}
 						<tr>
 							<td class="who">{t.candidate}</td>
 							<td>{titleCase(t.office ?? '')}<div class="muted small">{fmtDate(t.election_date)} election</div></td>
@@ -98,6 +104,13 @@
 					{/each}
 				</tbody>
 			</table>
+			{#if g.targets.length > 15}
+				<div class="more">
+					<button class="btn" onclick={() => (allTargets = !allTargets)}>
+						{allTargets ? 'Show top 15' : `Show all ${g.targets.length}`}
+					</button>
+				</div>
+			{/if}
 		{:else}
 			<p class="muted">No independent-expenditure reports naming candidates. (KREF's IE reports start with the December 2025 special election.)</p>
 		{/if}
@@ -288,6 +301,11 @@
 	}
 	.body {
 		border-top-left-radius: 0;
+	}
+	.more {
+		display: flex;
+		justify-content: center;
+		margin-top: 10px;
 	}
 	@media (max-width: 900px) {
 		.grid {

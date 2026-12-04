@@ -73,7 +73,9 @@
 						{:else}<span class="muted small" title="This group doesn't report contributions to KREF (e.g. national committees)">Not reported</span>{/if}
 					</td>
 					<td class="c-bar">
-						<div class="bar-cell"><span class="bar"><span style:width="{(100 * g.spent) / top}%"></span></span><span class="num">{fmtMoney(g.spent)}</span></div>
+						{#if g.spent > 0 || g.expenditures > 0}
+							<div class="bar-cell"><span class="bar"><span style:width="{(100 * g.spent) / top}%"></span></span><span class="num">{fmtMoney(g.spent)}</span></div>
+						{:else}<span class="muted small" title="No expenditure reports filed with KREF; see its independent-expenditure reports">Not reported</span>{/if}
 					</td>
 					<td class="num">{g.ie_support ? fmtMoney(g.ie_support) : '—'}</td>
 					<td class="num">{g.ie_oppose ? fmtMoney(g.ie_oppose) : '—'}</td>
