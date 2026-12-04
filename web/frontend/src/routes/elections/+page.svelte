@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
@@ -36,6 +36,15 @@
 
 	let racesCtl: AbortController | undefined;
 	let resultsCtl: AbortController | undefined;
+	let destroyed = false;
+
+	// A request finishing after the user has navigated away must not rewrite
+	// the next page's URL (syncUrl) or touch this page's state.
+	onDestroy(() => {
+		destroyed = true;
+		racesCtl?.abort();
+		resultsCtl?.abort();
+	});
 
 	const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -65,7 +74,7 @@
 
 	/** Load the picker for year/election, then keep the same race if it exists. */
 	async function loadRaces(want?: { race: string | null; party: string | null }) {
-		if (year == null) return;
+		if (year == null || destroyed) return;
 		racesCtl?.abort();
 		const ctl = (racesCtl = new AbortController());
 		loadingRaces = true;
@@ -90,6 +99,7 @@
 	}
 
 	async function loadResults() {
+		if (destroyed) return;
 		if (year == null || !choice) {
 			results = null;
 			return;
@@ -109,6 +119,7 @@
 	}
 
 	function syncUrl() {
+		if (destroyed) return;
 		const q = new URLSearchParams();
 		if (year != null) q.set('year', String(year));
 		q.set('type', election);

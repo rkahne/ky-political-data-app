@@ -11,6 +11,10 @@
 	--shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
 	--radius: 10px;
 	--header-h: 56px;
+	--dem: #1f5fae;
+	--rep: #c0392b;
+	--yea: #1a7f4b;
+	--nay: #c0392b;
 	color-scheme: light;
 }
 
@@ -26,6 +30,10 @@
 		--accent-soft: #1c2a3d;
 		--danger: #f97066;
 		--shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+		--dem: #7fb0f0;
+		--rep: #f28b82;
+		--yea: #6fcf97;
+		--nay: #f28b82;
 		color-scheme: dark;
 	}
 }
@@ -155,4 +163,72 @@ button:focus-visible {
 }
 .maplibregl-popup-tip {
 	display: none;
+}
+
+.page-title {
+	margin: 0 0 4px;
+	font-size: 22px;
+	line-height: 1.25;
+}
+
+.muted {
+	color: var(--muted);
+}
+
+.chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	background: var(--surface-2);
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.chip.ok {
+	background: color-mix(in srgb, var(--yea) 14%, transparent);
+	color: var(--yea);
+}
+
+.chip.bad {
+	background: color-mix(in srgb, var(--nay) 14%, transparent);
+	color: var(--nay);
+}
+
+.party-Democratic {
+	color: var(--dem);
+}
+
+.party-Republican {
+	color: var(--rep);
+}
+
+.list-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+}
+
+.list-table th,
+.list-table td {
+	padding: 9px 10px;
+	border-bottom: 1px solid var(--border);
+	text-align: left;
+	vertical-align: top;
+}
+
+.list-table th {
+	background: var(--surface-2);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.list-table tbody tr:hover td {
+	background: var(--surface-2);
 }

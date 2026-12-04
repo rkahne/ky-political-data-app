@@ -7,7 +7,7 @@
 	// Tabs not yet ported from the Shiny app are listed but disabled.
 	const tabs = [
 		{ href: '/elections', label: 'Elections' },
-		{ href: null, label: 'Legislation' },
+		{ href: '/legislation', label: 'Legislation' },
 		{ href: null, label: 'Redistricting' },
 		{ href: null, label: 'Fundraising' },
 		{ href: null, label: 'Candidates 2026' }

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from . import db, lookups
-from .routers import elections, geo
+from .routers import elections, geo, legislation
 from .settings import settings
 
 
@@ -28,6 +28,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"])
 app.include_router(elections.router)
 app.include_router(geo.router)
+app.include_router(legislation.router)
 
 
 @app.get("/api/health")

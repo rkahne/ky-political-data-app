@@ -16,3 +16,20 @@ export function escapeHtml(s: string): string {
 
 /** Fallback swatch for candidates whose code has no ramp (e.g. IND5+, IND10). */
 export const NEUTRAL = '#9ca3af';
+
+/** "hb1" -> "HB 1", "sjr12" -> "SJR 12" */
+export function fmtBill(bill: string): string {
+	const m = /^([a-z]+)(\d+)$/i.exec(bill);
+	return m ? `${m[1].toUpperCase()} ${m[2]}` : bill.toUpperCase();
+}
+
+/** URL segment for a bill: "hb1" -> "HB1" */
+export const billSlug = (bill: string) => bill.toUpperCase();
+
+/** "2026-04-15" -> "Apr 15, 2026" (parsed as a local date, no timezone shift) */
+export function fmtDate(iso: string, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }): string {
+	const [y, m, d] = iso.split('-').map(Number);
+	return new Date(y, m - 1, d).toLocaleDateString('en-US', opts);
+}
+
+export const partyShort = (p: string | null) => (p === 'Democratic' ? 'D' : p === 'Republican' ? 'R' : '—');

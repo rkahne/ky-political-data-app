@@ -18,7 +18,8 @@ re-implements the office classification.
 | Tab | Status |
 | --- | --- |
 | Elections | ported — precinct maps statewide (no 1,000-precinct limit), shareable URLs, CSV export |
-| Legislation, Redistricting, Fundraising, Candidates 2026 | not yet ported (still in Shiny) |
+| Legislation | ported — bill explorer with search/filters, bill pages (votes by party, member list, actions), legislator pages, daily actions; every view has its own URL |
+| Redistricting, Fundraising, Candidates 2026 | not yet ported (still in Shiny) |
 
 ## Run locally
 
@@ -64,6 +65,16 @@ to uvicorn (systemd service, `127.0.0.1:8000`). Tiles and county GeoJSON are sen
 with `Cache-Control: public, max-age=86400`, so nginx can cache them.
 
 ## Notes
+
+- Legislation data quirks handled in the API (`app/legislation.py`,
+  `app/routers/legislation.py`): scraped vote codes are normalized; bills
+  flagged `passed` imply both chamber flags (the per-chamber flags are 0 on 60
+  passed 2026 bills); members whose `img_src` holds a profile URL get their
+  thumbnail derived as `house{district}` / `senate{100+district}`.
+- `legislative_legislators` only holds current members, so votes and sponsors
+  from past sessions by former members show as "Former member".
+- LRC returns 403 to the `HeadlessChrome` user agent, so legislator photos are
+  blank in headless browser tests; they load in normal browsers.
 
 - SvelteKit 3: config lives in `vite.config.ts` (no `svelte.config.js`), and
   `$lib` is replaced by the `#lib/*` subpath import in `package.json`.
