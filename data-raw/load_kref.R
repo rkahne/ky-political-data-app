@@ -73,7 +73,7 @@ summarise_by <- function(df, amount) df %>%
 cmp <- function(new, table, amount) {
   old <- dbGetQuery(con, sprintf("SELECT election_date, election_type, count(*)::int AS rows,
                                   round(sum(%s))::float8 AS amount FROM %s GROUP BY 1, 2", amount, table))
-  full_join(old, summarise_by(new, amount), by = c("election_date", "election_type"),
+  full_join(as_tibble(old), summarise_by(new, amount), by = c("election_date", "election_type"),
             suffix = c("_now", "_new")) %>%
     arrange(election_date, election_type)
 }
