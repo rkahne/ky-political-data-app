@@ -19,7 +19,8 @@ re-implements the office classification.
 | --- | --- |
 | Elections | ported — precinct maps statewide (no 1,000-precinct limit), shareable URLs, CSV export |
 | Legislation | ported — bill explorer with search/filters, bill pages (votes by party, member list, actions), legislator pages, daily actions; every view has its own URL |
-| Redistricting, Fundraising, Candidates 2026 | not yet ported (still in Shiny) |
+| Fundraising | ported — elections → office leaderboard → candidate page (summary tiles, money over time, donor size, top contributors, giving by county / out of state, itemized contributions & expenditures with CSV) |
+| Redistricting, Candidates 2026 | not yet ported (still in Shiny) |
 
 ## Run locally
 
@@ -74,6 +75,11 @@ with `Cache-Control: public, max-age=86400`, so nginx can cache them.
 - `legislative_legislators` should hold every member since 2017. The 2026 roster
   refresh dropped former members; `data-raw/restore_former_legislators.R` adds
   them back (run as the table owner). Ids still missing show as "Unknown member".
+- Fundraising data: KREF is scraped and cleaned in kentucky-political-data
+  (`FUNDRAISING/processing-scripts/claude_scrape/`), then loaded with
+  `data-raw/load_kref.R` (dry run by default; `--write` as the table owner). The
+  loader also writes `fundraising_office_lookup` (office grouping, classified by
+  `R/utils_office.R`) and indexes the tables.
 - LRC thumbnails and profile links are per seat, not per person, so only
   current members get a photo / LRC link.
 - LRC returns 403 to the `HeadlessChrome` user agent, so legislator photos are

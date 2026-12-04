@@ -33,3 +33,11 @@ export function fmtDate(iso: string, opts: Intl.DateTimeFormatOptions = { month:
 }
 
 export const partyShort = (p: string | null) => (p === 'Democratic' ? 'D' : p === 'Republican' ? 'R' : '—');
+
+const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const usdCompact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
+
+/** $1,234 */
+export const fmtMoney = (n: number | null | undefined) => (n == null || !isFinite(n) ? '—' : usd0.format(Math.round(n)));
+/** $1.2M, $45K — for axes and tight spaces */
+export const fmtMoneyShort = (n: number) => usdCompact.format(n);
