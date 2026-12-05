@@ -12,9 +12,9 @@
 </script>
 
 <header>
-	<a class="brand" href="/elections">
-		<span class="mark" aria-hidden="true">KY</span>
-		<span>Kentucky Political Data</span>
+	<a class="brand" href="/elections" aria-label="Kentucky Political Data home">
+		<img class="logo" src="/kpd-logo.png" alt="" width="40" height="40" />
+		<span class="name">Kentucky Political Data</span>
 	</a>
 	<nav aria-label="Sections">
 		{#each tabs as t (t.label)}
@@ -58,16 +58,16 @@
 		text-decoration: none;
 		white-space: nowrap;
 	}
-	.mark {
-		display: grid;
-		place-items: center;
-		width: 30px;
-		height: 30px;
-		border-radius: 8px;
-		background: var(--accent);
-		color: var(--surface);
-		font-size: 13px;
-		letter-spacing: 0.02em;
+	.logo {
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		flex: none;
+	}
+	.name {
+		color: var(--text);
+		font-size: 16px;
+		letter-spacing: -0.01em;
 	}
 	nav {
 		display: flex;
@@ -114,7 +114,7 @@
 			gap: 12px;
 			padding: 0 12px;
 		}
-		.brand span:not(.mark) {
+		.brand .name {
 			display: none;
 		}
 		main {
