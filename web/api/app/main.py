@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from . import db, lookups
-from .routers import elections, fundraising, geo, legislation
+from .routers import admin, auth, districts, elections, fundraising, geo, legislation
 from .settings import settings
 
 
@@ -25,11 +25,16 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Kentucky Political Data", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+# Same-origin in production (nginx) and dev (Vite proxy); CORS stays read-only so
+# cookies are never usable for cross-site writes.
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"])
 app.include_router(elections.router)
 app.include_router(geo.router)
 app.include_router(legislation.router)
 app.include_router(fundraising.router)
+app.include_router(auth.router)
+app.include_router(districts.router)
+app.include_router(admin.router)
 
 
 @app.get("/api/health")

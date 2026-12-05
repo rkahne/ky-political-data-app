@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     keyring_service: str = "kypolitics_db"
     keyring_user: str = "kypolitics_dev"
 
+    # Signs session cookies. MUST be set (and kept stable) in production; if unset,
+    # a random one is generated at startup and all sessions end on restart.
+    session_secret: str | None = None
+    session_hours: int = 12
+    # Send the session cookie only over HTTPS (set true in production)
+    cookie_secure: bool = False
+
     # Origins allowed to call the API (the SvelteKit dev server in development)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

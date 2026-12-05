@@ -27,7 +27,8 @@ re-implements the office classification.
 Open the SSH tunnel first (Postgres on `127.0.0.1:5433`):
 
 ```sh
-ssh -L 127.0.0.1:5433:127.0.0.1:5432 robert@157.245.254.28 -N
+# live PG17 primary (kypol-pg17). 157.245.254.28 is the retired PG13 server.
+ssh -L 127.0.0.1:5433:127.0.0.1:5432 -i ~/.ssh/home_desktop_25 root@68.183.30.165 -N
 ```
 
 API (reads the same Windows keyring entry as the R app, `kypolitics_db`):

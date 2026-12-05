@@ -83,3 +83,12 @@ def fetch_all(sql: str, params: dict | tuple | None = None) -> list[dict]:
     with cursor() as cur:
         cur.execute(sql, params)
         return cur.fetchall()
+
+
+@contextmanager
+def transaction():
+    """Cursor whose statements commit together (or roll back on error)."""
+    assert pool is not None, "open_pool() not called"
+    with pool.connection() as conn:
+        with conn.transaction(), conn.cursor() as cur:
+            yield cur
