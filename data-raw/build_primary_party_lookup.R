@@ -163,11 +163,11 @@ if (!file.exists(manual_csv)) {
 
 # ---- write ----
 if (write_table) {
-  dbWriteTable(con, "primary_party_lookup", as.data.frame(lk), overwrite = TRUE, row.names = FALSE)
-  dbExecute(con, 'CREATE INDEX IF NOT EXISTS idx_ppl_yrc ON primary_party_lookup ("year","race","candidate")')
+  replace_rows(con, "primary_party_lookup", lk)  # in place: keeps owner + grants, no CREATE needed
+  ensure_index(con, "idx_ppl_yrc", 'CREATE INDEX IF NOT EXISTS idx_ppl_yrc ON primary_party_lookup ("year","race","candidate")')
   # overwrite = TRUE recreates the table and drops its grants; the production
   # app connects as shiny_app and reads this table at startup.
-  dbExecute(con, "GRANT SELECT ON primary_party_lookup TO shiny_app")
+  dbExecute(con, "GRANT SELECT ON primary_party_lookup TO shiny_app, kypolitics_dev")
   cat("\nWROTE primary_party_lookup (", nrow(lk), "rows ) to the database.\n")
 } else {
   cat("\nDRY RUN -- table not written. Re-run with --write to create primary_party_lookup.\n")

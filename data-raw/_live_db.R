@@ -24,3 +24,28 @@ assert_live_db <- function(con) {
   message("Connected to the live primary (PostgreSQL ", ver, ").")
   invisible(ver)
 }
+
+# Replace a table's rows in one transaction. Unlike dbWriteTable(overwrite =
+# TRUE), this keeps the table, its owner and its grants, and needs no CREATE
+# privilege on the schema (PostgreSQL 15+ revokes that from ordinary roles).
+# Creates the table only if it doesn't exist yet.
+replace_rows <- function(con, table, df) {
+  df <- as.data.frame(df)
+  if (DBI::dbExistsTable(con, table)) {
+    DBI::dbWithTransaction(con, {
+      DBI::dbExecute(con, sprintf('DELETE FROM "%s"', table))
+      DBI::dbAppendTable(con, table, df)
+    })
+  } else {
+    DBI::dbWriteTable(con, table, df, row.names = FALSE)
+  }
+  invisible(nrow(df))
+}
+
+# CREATE INDEX IF NOT EXISTS still requires CREATE on the schema even when the
+# index already exists, so only issue it when the index is actually missing.
+ensure_index <- function(con, index_name, create_sql) {
+  have <- DBI::dbGetQuery(con, "SELECT 1 FROM pg_indexes WHERE indexname = $1", params = list(index_name))
+  if (!nrow(have)) DBI::dbExecute(con, create_sql)
+  invisible(nrow(have) == 0)
+}

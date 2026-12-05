@@ -57,11 +57,11 @@ print(lk %>% filter(!is.na(district)) %>% slice_sample(n = 15) %>% select(race, 
 
 # ---- write -------------------------------------------------------------------
 if (write_table) {
-  dbWriteTable(con, "race_lookup", as.data.frame(lk), overwrite = TRUE, row.names = FALSE)
-  dbExecute(con, 'CREATE INDEX IF NOT EXISTS idx_race_lookup_race ON race_lookup ("race")')
+  replace_rows(con, "race_lookup", lk)  # in place: keeps owner + grants, no CREATE needed
+  ensure_index(con, "idx_race_lookup_race", 'CREATE INDEX IF NOT EXISTS idx_race_lookup_race ON race_lookup ("race")')
   # overwrite = TRUE recreates the table and drops its grants; the production
   # app connects as shiny_app and reads this table at startup.
-  dbExecute(con, "GRANT SELECT ON race_lookup TO shiny_app")
+  dbExecute(con, "GRANT SELECT ON race_lookup TO shiny_app, kypolitics_dev")
   cat("\nWROTE race_lookup (", nrow(lk), "rows ) to the database.\n")
 } else {
   cat("\nDRY RUN -- nothing written. Re-run with --write to create race_lookup.\n")

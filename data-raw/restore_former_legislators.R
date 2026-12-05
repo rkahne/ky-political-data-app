@@ -91,7 +91,7 @@ if (write_table) {
     if (!isTRUE(ok)) stop("Role '", u, "' cannot INSERT into legislative_legislators; ",
                           "use the table owner (see header).")
     dbWithTransaction(con, dbAppendTable(con, "legislative_legislators", as.data.frame(former)))
-    n <- dbGetQuery(con, "SELECT count(*) AS n FROM legislative_legislators")$n
+    n <- as.numeric(dbGetQuery(con, "SELECT count(*) AS n FROM legislative_legislators")$n)  # bigint -> printable
     cat("\nInserted", nrow(former), "former members; table now has", n, "rows.\n")
   }
 } else {

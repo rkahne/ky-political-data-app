@@ -29,8 +29,11 @@ SRC <- Sys.getenv(
 )
 
 # ---- connect -----------------------------------------------------------------
-u  <- keyring::key_list("kypolitics_db")$username[1]
-pw <- keyring::key_get("kypolitics_db", username = u)
+# Creating a new table needs the owner role on PostgreSQL 15+ (KPD_DB_KEYRING,
+# default "kypolitics_db_owner"); the dry run only reads.
+svc <- if (write_table) Sys.getenv("KPD_DB_KEYRING", "kypolitics_db_owner") else "kypolitics_db"
+u  <- keyring::key_list(svc)$username[1]
+pw <- keyring::key_get(svc, username = u)
 con <- dbConnect(Postgres(), dbname = "kypolitics",
                  host = "127.0.0.1", port = 5433, user = u, password = pw)
 on.exit(dbDisconnect(con), add = TRUE)
@@ -75,7 +78,7 @@ if (write_table) {
   dbExecute(con, 'CREATE INDEX IF NOT EXISTS idx_precincts_general_26_geom
                   ON precincts_general_26 USING GIST (geometry)')
   # The production app connects as shiny_app and reads this layer at startup.
-  dbExecute(con, "GRANT SELECT ON precincts_general_26 TO shiny_app")
+  dbExecute(con, "GRANT SELECT ON precincts_general_26 TO shiny_app, kypolitics_dev")
   cat("\nWROTE precincts_general_26 (", nrow(p26), "rows ) to the database.\n")
 } else {
   cat("\nDRY RUN -- nothing written. Re-run with --write to load.\n")
