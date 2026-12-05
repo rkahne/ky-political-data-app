@@ -44,6 +44,7 @@ pw <- keyring::key_get(svc, username = u)
 con <- dbConnect(Postgres(), dbname = "kypolitics",
                  host = "127.0.0.1", port = 5433, user = u, password = pw)
 on.exit(dbDisconnect(con), add = TRUE)
+source(file.path("data-raw", "_live_db.R")); assert_live_db(con)  # refuse the retired PG13 server
 
 # ---- build the rows to add ---------------------------------------------------
 roster  <- read_csv(SRC, show_col_types = FALSE)

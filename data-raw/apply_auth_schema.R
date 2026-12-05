@@ -15,10 +15,7 @@ u <- keyring::key_list(svc)$username[1]
 con <- dbConnect(RPostgres::Postgres(), dbname = "kypolitics", host = "127.0.0.1", port = 5433,
                  user = u, password = keyring::key_get(svc, username = u))
 on.exit(dbDisconnect(con), add = TRUE)
-
-ver <- dbGetQuery(con, "SHOW server_version")[[1]]
-cat("Server:", ver, "\n")
-if (!startsWith(ver, "17")) stop("Not the live PG17 primary -- check the SSH tunnel (see web/README.md).")
+source(file.path("data-raw", "_live_db.R")); assert_live_db(con)  # refuse the retired PG13 server
 
 state <- function() {
   have <- dbGetQuery(con, "SELECT table_name FROM information_schema.tables

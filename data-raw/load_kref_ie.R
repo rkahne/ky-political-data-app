@@ -77,6 +77,7 @@ u <- keyring::key_list(svc)$username[1]
 con <- dbConnect(Postgres(), dbname = "kypolitics", host = "127.0.0.1", port = 5433,
                  user = u, password = keyring::key_get(svc, username = u))
 on.exit(dbDisconnect(con), add = TRUE)
+source(file.path("data-raw", "_live_db.R")); assert_live_db(con)  # refuse the retired PG13 server
 
 tables <- list(ie_committees = committees, ie_committee_contrib = select(contrib, -any_of("source_file")),
                ie_committee_expend = select(expend, -any_of("source_file")), ie_expenditures = ie)
