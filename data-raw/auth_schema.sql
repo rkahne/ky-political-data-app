@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS user_permissions (
 );
 
 -- NEW: which protected pieces of the web app a user may open (feature keys are
--- defined in web/api/app/auth.py FEATURES). Admins implicitly have all of them.
+-- defined in kpd-web repo: api/app/auth.py FEATURES). Admins implicitly have all of them.
 CREATE TABLE IF NOT EXISTS user_features (
     user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
     feature VARCHAR(50) NOT NULL,
