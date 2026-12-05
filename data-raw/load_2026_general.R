@@ -81,7 +81,9 @@ party_code <- function(partyid, race, county, candidate) {
 # ---- connect -----------------------------------------------------------------
 # The app's read-only role can't modify election_data; --write uses the
 # write-capable role stored under keyring service "kypolitics_db_write".
-svc <- if (write_table) "kypolitics_db_write" else "kypolitics_db"
+# A RE-load deletes the old rows, which "kypolitics" can't do: run it with
+#   KPD_DB_KEYRING=kypolitics_db_owner Rscript data-raw/load_2026_general.R --write
+svc <- if (write_table) Sys.getenv("KPD_DB_KEYRING", "kypolitics_db_write") else "kypolitics_db"
 u  <- keyring::key_list(svc)$username[1]
 pw <- keyring::key_get(svc, username = u)
 con <- dbConnect(Postgres(), dbname = "kypolitics",

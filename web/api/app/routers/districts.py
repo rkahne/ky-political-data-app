@@ -44,7 +44,8 @@ CHAMBER = {"Council District": "metro council", "Senate District": "senate",
 # Presidential / U.S. House benchmarks (national two-party-ish D share, from kpd_shiny)
 NATIONAL = {
     "president": {2016: 0.4818, 2020: 0.5131, 2024: 0.4836},
-    "house": {2016: 0.4695, 2018: 0.5183, 2020: 0.4990, 2022: 0.4685, 2024: 0.4719},
+    # 2026: national figure not filled in yet; the chart shows district + county and skips national
+    "house": {2016: 0.4695, 2018: 0.5183, 2020: 0.4990, 2022: 0.4685, 2024: 0.4719, 2026: None},
 }
 
 
