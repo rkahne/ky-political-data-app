@@ -15,7 +15,13 @@
 #   4. general match     -- candidate matches a same-year GENERAL candidate
 #                           (office+district+normalized name) whose party is REP/DEM
 #   5. race-inferred     -- the race is single-party (all matched candidates agree),
-#                           so unmatched candidates in it inherit that party
+#                           so unmatched candidates in it inherit that party. Only
+#                           anchors who ran in the SAME COUNTY count: county offices
+#                           share one race name statewide ("CIRCUIT CLERK"), and a
+#                           Republican in Warren says nothing about Marion's contest.
+#   Inference can't split a race whose two primaries were merged under one name
+#   when only one party's candidate reached the general (2024 PRESIDENT: Biden
+#   withdrew, so only Trump anchors it). Those need manual.csv rows.
 # Nonpartisan office levels (judicial, local, ballot) -> 'nonpartisan' (party NA).
 # Partisan candidates we cannot resolve -> 'unresolved' and exported for hand-fill.
 #
@@ -74,10 +80,17 @@ cand_match <- prim %>%
   group_by(year, race, candidate) %>%
   summarise(general_cand = if (n_distinct(party) == 1) first(party) else NA_character_, .groups = "drop")
 
-# Race-level signal: is the race single-party among its matched candidates?
-race_sig <- cand_match %>%
+# Race-level signal, per candidate: do the matched candidates who ran in the same
+# county (same year + race) all share one party?
+cand_cty <- q("SELECT DISTINCT year, race, candidate, lower(county) AS county
+               FROM election_data WHERE election = 'primary'")
+anchors <- cand_match %>%
   filter(!is.na(general_cand)) %>%
-  group_by(year, race) %>%
+  inner_join(cand_cty, by = c("year", "race", "candidate")) %>%
+  distinct(year, race, county, general_cand)
+race_sig <- cand_cty %>%
+  inner_join(anchors, by = c("year", "race", "county"), relationship = "many-to-many") %>%
+  group_by(year, race, candidate) %>%
   summarise(race_party = if (n_distinct(general_cand) == 1) first(general_cand) else NA_character_,
             .groups = "drop")
 
@@ -97,7 +110,7 @@ lk <- prim %>%
   left_join(manual_cand, by = c("year", "race", "candidate")) %>%
   left_join(manual_race, by = c("year", "race")) %>%
   left_join(cand_match,  by = c("year", "race", "candidate")) %>%
-  left_join(race_sig,    by = c("year", "race")) %>%
+  left_join(race_sig,    by = c("year", "race", "candidate")) %>%
   mutate(
     suffix      = suffix_party(race),
     nonpartisan = !office_level %in% partisan_levels,
