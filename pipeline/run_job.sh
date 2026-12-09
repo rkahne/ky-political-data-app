@@ -14,5 +14,5 @@ LOG="$(mktemp)"
 trap 'rm -f "$LOG"' EXIT
 "$@" 2>&1 | tee "$LOG"
 rc=${PIPESTATUS[0]}
-tail -c 90000 "$LOG" | ping --data-binary @- "$HC/$rc"
+[ -n "$HC" ] && tail -c 90000 "$LOG" | ping --data-binary @- "$HC/$rc"
 exit "$rc"
