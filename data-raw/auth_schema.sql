@@ -47,3 +47,36 @@ ON CONFLICT DO NOTHING;
 -- grant the same to the production API role when it is deployed.
 GRANT SELECT, INSERT, UPDATE, DELETE ON app_users, user_permissions, user_features TO kypolitics_dev;
 GRANT USAGE, SELECT ON SEQUENCE app_users_id_seq, user_permissions_id_seq TO kypolitics_dev;
+
+-- Free-tier personal lists (any signed-in user; kpd-web api/app/routers/me.py).
+-- Bills a user tracks, per session year (bill_num as in legislative_metadata, e.g. 'hb15').
+CREATE TABLE IF NOT EXISTS user_tracked_bills (
+    user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    year INTEGER NOT NULL,
+    bill_num VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, year, bill_num)
+);
+
+-- Races a user starred in the Elections picker. Identity is race + primary party
+-- + county split (counties, comma-joined; '' when the race isn't split), so a star
+-- carries over to every year that race appears. year/election = where it was
+-- starred, for the Account page link.
+CREATE TABLE IF NOT EXISTS user_starred_races (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    race TEXT NOT NULL,
+    party VARCHAR(20) NOT NULL DEFAULT '',
+    counties TEXT NOT NULL DEFAULT '',
+    label TEXT NOT NULL,
+    year INTEGER NOT NULL,
+    election VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, race, party, counties)
+);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON user_tracked_bills, user_starred_races TO kypolitics_dev;
+GRANT USAGE, SELECT ON SEQUENCE user_starred_races_id_seq TO kypolitics_dev;
+-- Production API role (deploy/db_role.sql in kpd-web)
+GRANT SELECT, INSERT, UPDATE, DELETE ON user_tracked_bills, user_starred_races TO kpdweb;
+GRANT USAGE, SELECT ON SEQUENCE user_starred_races_id_seq TO kpdweb;

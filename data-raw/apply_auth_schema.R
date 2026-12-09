@@ -19,13 +19,16 @@ source(file.path("data-raw", "_live_db.R")); assert_live_db(con)  # refuse the r
 
 state <- function() {
   have <- dbGetQuery(con, "SELECT table_name FROM information_schema.tables
-                           WHERE table_name IN ('app_users','user_permissions','user_features')")$table_name
+                           WHERE table_name IN ('app_users','user_permissions','user_features',
+                                                  'user_tracked_bills','user_starred_races')")$table_name
   cat("Tables present:", paste(sort(have), collapse = ", "), "\n")
   if ("app_users" %in% have)
     print(dbGetQuery(con, "SELECT count(*) AS users, count(*) FILTER (WHERE is_admin) AS admins FROM app_users"))
   if ("user_features" %in% have)
     print(dbGetQuery(con, "SELECT feature, count(*) AS users FROM user_features GROUP BY 1 ORDER BY 1"))
-  print(dbGetQuery(con, "SELECT has_table_privilege('kypolitics_dev', 'app_users', 'INSERT') AS api_can_write_users"))
+  print(dbGetQuery(con, "SELECT has_table_privilege('kypolitics_dev', 'app_users', 'INSERT') AS api_can_write_users,
+                          (SELECT count(*) FROM app_users u WHERE NOT is_admin AND NOT EXISTS
+                             (SELECT 1 FROM user_features f WHERE f.user_id = u.id)) AS free_users"))
 }
 state()
 
