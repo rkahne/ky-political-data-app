@@ -1,0 +1,10 @@
+[Unit]
+Description=KPD: daily KREF campaign finance pull
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 America/New_York
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

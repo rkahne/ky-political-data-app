@@ -6,7 +6,7 @@
 #   ie_2022_2026.csv  (IE reports: which candidate a group supported / opposed)
 #       <- scrape_kref_ie.R + process_kref_ie.R
 #
-# Writes four tables (recreated each run, then re-granted to the app roles):
+# Replaces the rows of four tables (one transaction; grants are kept):
 #   ie_committees           one row per group (committee_key, totals)
 #   ie_committee_contrib    money raised by the groups
 #   ie_committee_expend     money spent by the groups
@@ -15,8 +15,8 @@
 # Usage:
 #   Rscript data-raw/load_kref_ie.R          # DRY RUN: summary only
 #   Rscript data-raw/load_kref_ie.R --write  # (re)create the tables
-# --write needs a role that can create tables (KPD_DB_KEYRING, default
-# "kypolitics_db_owner"). Requires the SSH tunnel on 127.0.0.1:5433.
+# Connection: kpd_connect() in data-raw/_live_db.R (desktop keyring + tunnel,
+# or the server's local socket).
 
 suppressMessages({
   library(DBI); library(RPostgres); library(dplyr); library(readr)
@@ -72,23 +72,27 @@ if (!write_table) {
   quit(save = "no")
 }
 
-svc <- Sys.getenv("KPD_DB_KEYRING", "kypolitics_db_owner")
-u <- keyring::key_list(svc)$username[1]
-con <- dbConnect(Postgres(), dbname = "kypolitics", host = "127.0.0.1", port = 5433,
-                 user = u, password = keyring::key_get(svc, username = u))
-on.exit(dbDisconnect(con), add = TRUE)
-source(file.path("data-raw", "_live_db.R")); assert_live_db(con)  # refuse the retired PG13 server
+source(file.path("data-raw", "_live_db.R"))
+con <- kpd_connect(write = TRUE)  # refuses the retired PG13 server
 
 tables <- list(ie_committees = committees, ie_committee_contrib = select(contrib, -any_of("source_file")),
                ie_committee_expend = select(expend, -any_of("source_file")), ie_expenditures = ie)
+# Unattended runs: a scrape that lost files must not wipe data. Override with KPD_ALLOW_SHRINK=1.
+for (t in names(tables)) {
+  now_n <- if (dbExistsTable(con, t)) dbGetQuery(con, sprintf("SELECT count(*)::float8 AS n FROM %s", t))$n else 0
+  if (Sys.getenv("KPD_ALLOW_SHRINK") != "1" && nrow(tables[[t]]) < 0.95 * now_n)
+    stop(sprintf("%s: new data has %d rows vs %d loaded. Refusing; set KPD_ALLOW_SHRINK=1 if that's expected.",
+                 t, nrow(tables[[t]]), as.integer(now_n)))
+}
+# DELETE + INSERT keeps each table, its owner and its grants (overwrite = TRUE
+# used to drop the grants), and needs no CREATE privilege.
 dbWithTransaction(con, {
   for (t in names(tables)) {
-    dbWriteTable(con, t, as.data.frame(tables[[t]]), overwrite = TRUE, row.names = FALSE)
-    # overwrite = TRUE drops grants; the production app (shiny_app) and the dev role read these
-    dbExecute(con, sprintf("GRANT SELECT ON %s TO shiny_app, kypolitics_dev", t))
+    dbExecute(con, sprintf("DELETE FROM %s", t))
+    dbAppendTable(con, t, as.data.frame(tables[[t]]))
   }
-  dbExecute(con, "CREATE INDEX ON ie_committee_contrib (committee_key)")
-  dbExecute(con, "CREATE INDEX ON ie_committee_expend (committee_key)")
-  dbExecute(con, "CREATE INDEX ON ie_expenditures (committee_key)")
 })
+ensure_index(con, "ie_committee_contrib_committee_key_idx", "CREATE INDEX ie_committee_contrib_committee_key_idx ON ie_committee_contrib (committee_key)")
+ensure_index(con, "ie_committee_expend_committee_key_idx", "CREATE INDEX ie_committee_expend_committee_key_idx ON ie_committee_expend (committee_key)")
+ensure_index(con, "ie_expenditures_committee_key_idx", "CREATE INDEX ie_expenditures_committee_key_idx ON ie_expenditures (committee_key)")
 cat("\nLoaded", paste(names(tables), collapse = ", "), "\n")

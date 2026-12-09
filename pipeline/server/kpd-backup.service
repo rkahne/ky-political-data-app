@@ -1,0 +1,11 @@
+[Unit]
+Description=KPD: nightly pg_dump of kypolitics
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+EnvironmentFile=/etc/kpd-pipeline.env
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/opt/kpd-pipeline/current/pipeline/run_job.sh HC_BACKUP /opt/kpd-pipeline/current/pipeline/server/backup.sh

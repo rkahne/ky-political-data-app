@@ -14,9 +14,9 @@
 #   Rscript data-raw/load_kref.R          # DRY RUN: per-election before/after comparison
 #   Rscript data-raw/load_kref.R --write  # replace the data
 #
-# The tables are owned by `robert`, so --write needs that role's keyring entry:
-#   keyring::key_set("kypolitics_db_owner", username = "robert")
-# (override with KPD_DB_KEYRING). Requires the SSH tunnel on 127.0.0.1:5433.
+# Connection: kpd_connect() in data-raw/_live_db.R. From a desktop, --write uses
+# the KPD_DB_KEYRING keyring entry (default the owner) over the 5433 tunnel; on
+# the server, the pipeline role over the local socket (KPD_DB_SOCKET).
 
 suppressMessages({
   library(DBI); library(RPostgres); library(dplyr); library(readr); library(lubridate)
@@ -28,13 +28,8 @@ SRC_DIR <- Sys.getenv(
   "KPD_KREF_DIR",
   "F:/robert_kahne/kentucky-political-data/FUNDRAISING/processing-scripts/claude_scrape"
 )
-svc <- if (write_table) Sys.getenv("KPD_DB_KEYRING", "kypolitics_db_owner") else "kypolitics_db"
-
-u  <- keyring::key_list(svc)$username[1]
-con <- dbConnect(Postgres(), dbname = "kypolitics", host = "127.0.0.1", port = 5433,
-                 user = u, password = keyring::key_get(svc, username = u))
-on.exit(dbDisconnect(con), add = TRUE)
-source(file.path("data-raw", "_live_db.R")); assert_live_db(con)  # refuse the retired PG13 server
+source(file.path("data-raw", "_live_db.R"))
+con <- kpd_connect(write = write_table)  # refuses the retired PG13 server
 
 # Processed CSV names -> table column names
 RENAME <- c(address1 = "address_1", address2 = "address_2", inkind_description = "in_kind_description")
@@ -90,6 +85,11 @@ cat(sprintf("\nTotals: contributions %s rows / $%s | expenditures %s rows / $%s\
 
 stopifnot("no contribution rows" = nrow(contrib) > 0, "no expenditure rows" = nrow(expend) > 0,
           "contributions without a date" = !anyNA(contrib$election_date))
+# Unattended runs: a scrape that lost files must not wipe data. Override with KPD_ALLOW_SHRINK=1.
+now_n <- dbGetQuery(con, "SELECT (SELECT count(*) FROM fundraising_contrib)::float8 AS c, (SELECT count(*) FROM fundraising_expend)::float8 AS e")
+if (Sys.getenv("KPD_ALLOW_SHRINK") != "1" && (nrow(contrib) < 0.95 * now_n$c || nrow(expend) < 0.95 * now_n$e))
+  stop(sprintf("New data is >5%% smaller than what's loaded (contrib %d vs %d, expend %d vs %d). Refusing; set KPD_ALLOW_SHRINK=1 if that's expected.",
+               nrow(contrib), as.integer(now_n$c), nrow(expend), as.integer(now_n$e)))
 
 # ---- write -------------------------------------------------------------------------
 if (!write_table) {
@@ -109,13 +109,12 @@ source(file.path("R", "utils_office.R"))
 offices <- sort(unique(na.omit(c(contrib$office_sought, expend$office_sought))))
 office_lookup <- bind_cols(tibble(office_sought = offices),
                            classify_office(offices) %>% select(office_level, office))
-dbWriteTable(con, "fundraising_office_lookup", as.data.frame(office_lookup), overwrite = TRUE, row.names = FALSE)
-dbExecute(con, "GRANT SELECT ON fundraising_office_lookup TO shiny_app, kypolitics_dev")
+replace_rows(con, "fundraising_office_lookup", office_lookup)  # keeps the table's grants
 cat("Wrote fundraising_office_lookup (", nrow(office_lookup), "offices )\n")
 
 # The app filters by election + office + candidate; without these every lookup scans the table.
-dbExecute(con, "CREATE INDEX IF NOT EXISTS idx_fundraising_contrib_sel ON fundraising_contrib (election_date, office_sought, candidate)")
-dbExecute(con, "CREATE INDEX IF NOT EXISTS idx_fundraising_expend_sel ON fundraising_expend (election_date, office_sought, candidate)")
-dbExecute(con, "ANALYZE fundraising_contrib")
-dbExecute(con, "ANALYZE fundraising_expend")
+ensure_index(con, "idx_fundraising_contrib_sel", "CREATE INDEX idx_fundraising_contrib_sel ON fundraising_contrib (election_date, office_sought, candidate)")
+ensure_index(con, "idx_fundraising_expend_sel", "CREATE INDEX idx_fundraising_expend_sel ON fundraising_expend (election_date, office_sought, candidate)")
+for (t in c("fundraising_contrib", "fundraising_expend"))  # needs owner or MAINTAIN; autovacuum covers it otherwise
+  tryCatch(dbExecute(con, paste("ANALYZE", t)), error = function(e) message("ANALYZE ", t, " skipped: ", conditionMessage(e)))
 cat("\nLoaded", nrow(contrib), "contributions and", nrow(expend), "expenditures.\n")

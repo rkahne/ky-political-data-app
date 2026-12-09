@@ -1,0 +1,10 @@
+[Unit]
+Description=KPD: daily legislature pull while the General Assembly meets (Jan-Apr)
+
+[Timer]
+OnCalendar=*-01..04-* 06:30:00 America/New_York
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

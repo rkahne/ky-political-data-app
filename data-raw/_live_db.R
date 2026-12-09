@@ -25,6 +25,27 @@ assert_live_db <- function(con) {
   invisible(ver)
 }
 
+# Connect to the live database, from a desktop or on the server itself.
+#   * Desktop: SSH tunnel on 127.0.0.1:5433 + an R keyring entry. Read-only work
+#     uses "kypolitics_db"; write = TRUE uses KPD_DB_KEYRING (default the owner).
+#   * Server (the pipeline jobs): set KPD_DB_SOCKET=/var/run/postgresql and the
+#     job connects over the local socket with peer auth as the OS user (or
+#     KPD_DB_USER): no password, no tunnel.
+kpd_connect <- function(write = FALSE) {
+  sock <- Sys.getenv("KPD_DB_SOCKET")
+  con <- if (nzchar(sock)) {
+    DBI::dbConnect(RPostgres::Postgres(), dbname = Sys.getenv("KPD_DB_NAME", "kypolitics"), host = sock,
+                   user = Sys.getenv("KPD_DB_USER", Sys.info()[["user"]]))
+  } else {
+    svc <- if (write) Sys.getenv("KPD_DB_KEYRING", "kypolitics_db_owner") else "kypolitics_db"
+    u <- keyring::key_list(svc)$username[1]
+    DBI::dbConnect(RPostgres::Postgres(), dbname = "kypolitics", host = "127.0.0.1", port = 5433,
+                   user = u, password = keyring::key_get(svc, username = u))
+  }
+  assert_live_db(con)
+  con
+}
+
 # Replace a table's rows in one transaction. Unlike dbWriteTable(overwrite =
 # TRUE), this keeps the table, its owner and its grants, and needs no CREATE
 # privilege on the schema (PostgreSQL 15+ revokes that from ordinary roles).

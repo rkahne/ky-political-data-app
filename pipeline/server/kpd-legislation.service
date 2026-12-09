@@ -1,0 +1,20 @@
+[Unit]
+Description=KPD: scrape the current LRC session and load it
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/kpd-pipeline.env
+Environment=KPD_DB_SOCKET=/var/run/postgresql
+Environment=KPD_KREF_DIR=/var/lib/kpd-pipeline/kref
+Environment=KPD_WORK_DIR=/var/lib/kpd-pipeline/lrc
+WorkingDirectory=/opt/kpd-pipeline/current
+User=kpd_pipeline
+Group=kpd_pipeline
+Nice=10
+IOSchedulingClass=idle
+# Leave room for PostgreSQL and the API on the same droplet
+MemoryMax=1500M
+TimeoutStartSec=3h
+ExecStart=/opt/kpd-pipeline/current/pipeline/run_job.sh HC_LEGISLATION Rscript pipeline/legislation/run_legislation.R
