@@ -111,3 +111,33 @@ load_session <- function(con, out, si) {
   DBI::dbExecute(con, "INSERT INTO legislative_update_day VALUES ($1)", params = list(Sys.Date()))
   invisible(TRUE)
 }
+
+# Sanity checks on the matched votes. Absent members are listed as NOT VOTING,
+# so a full roll call names every seat (2026: always exactly 100 / 38).
+# Returns a named list of problem tables; `stop` ones block the load, `warn`
+# ones are only reported (a short roll call can be a vacant seat).
+SEATS <- c(house = 100, senate = 38)
+check_votes <- function(votes, roster, si) {
+  cur <- roster %>% filter(coalesce(as.logical(.data[[si$ga_col]]), FALSE)) %>%
+    transmute(legislator_id, roster_name = name, roster_chamber = tolower(chamber))
+  v <- votes %>% left_join(cur, by = "legislator_id")
+  sizes <- votes %>% count(chamber, bill_num, name = "names") %>% mutate(seats = SEATS[chamber])
+  list(
+    stop = list(
+      `credited to someone not serving this session` =
+        v %>% filter(is.na(roster_chamber)) %>% count(chamber, printed = legislator, legislator_id, name = "votes"),
+      `credited to a member of the other chamber` =
+        v %>% filter(!is.na(roster_chamber), roster_chamber != chamber) %>%
+          count(chamber, printed = legislator, legislator_id, roster_name, name = "votes"),
+      `same legislator twice in one roll call` =
+        v %>% count(chamber, bill_num, legislator_id, roster_name) %>% filter(n > 1) %>%
+          group_by(chamber, legislator_id, roster_name) %>%
+          summarize(roll_calls = n(), example_bill = first(bill_num), .groups = "drop"),
+      `more names than seats` = sizes %>% filter(names > seats)
+    ),
+    warn = list(
+      `fewer names than seats (vacancy, or a dropped name)` =
+        sizes %>% filter(names < seats) %>% count(chamber, names, seats, name = "roll_calls")
+    )
+  )
+}

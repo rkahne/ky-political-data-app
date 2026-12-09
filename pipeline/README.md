@@ -34,6 +34,11 @@ Work files: `/var/lib/kpd-pipeline/{kref,lrc}`. Code: `/opt/kpd-pipeline/current
   `Rscript LEGISLATION/scraping-scripts/make_new_legislators.R --session <year> --write --write-db`.
   Otherwise add the name to `legislation/name_maps.R`, commit, deploy, and run
   `systemctl start kpd-legislation`. Nothing is loaded until the names match.
+* **Exit 3, "STOP: votes credited to ..."**: a name matched the wrong person
+  (a former member, the other chamber, or two printed names resolving to one
+  person). Fix `vote_id_overrides` / the name maps. A roll call with *fewer*
+  names than seats only warns: absent members are listed as NOT VOTING, so a
+  short roll call means a vacancy or a dropped name.
 * **"No legislators flagged ga_YY"**: same fix, start of a new session.
 * **"Refusing to shrink the session"**: LRC returned fewer bills than are loaded; usually transient.
 

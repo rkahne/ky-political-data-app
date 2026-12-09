@@ -56,6 +56,16 @@ if (nrow(filter(um, kind == "vote"))) {
           year, " --write --write-db if they're new members), then re-run. Nothing was loaded.")
   quit(status = 3)
 }
+chk <- check_votes(out$votes, roster, si)
+for (nm in names(chk$warn)) if (nrow(chk$warn[[nm]])) {
+  message("WARNING: roll calls with ", nm, ":"); print(as.data.frame(chk$warn[[nm]]))
+}
+bad <- Filter(nrow, chk$stop)
+if (length(bad)) {
+  for (nm in names(bad)) { message("STOP: votes ", nm, ":"); print(as.data.frame(bad[[nm]])) }
+  message("Fix the mapping in pipeline/legislation/name_maps.R (vote_id_overrides / *_name_map), then re-run. Nothing was loaded.")
+  quit(status = 3)
+}
 prev <- dbGetQuery(con, "SELECT count(*) AS n FROM legislative_metadata WHERE session = $1", params = list(si$name))$n
 if (prev > 0 && nrow(out$metadata) < 0.9 * prev) {
   stop(sprintf("Scrape found %d bills but the DB already has %d for %s. Refusing to shrink the session; check the scrape.",
