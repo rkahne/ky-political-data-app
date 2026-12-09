@@ -5,9 +5,9 @@
 #   pg_restore -d kypolitics --clean --if-exists -t <table> /var/backups/kpd/kypolitics-YYYYMMDD.dump
 set -euo pipefail
 DIR=/var/backups/kpd
-KEEP_DAYS="${KPD_BACKUP_KEEP_DAYS:-21}"
+KEEP="${KPD_BACKUP_KEEP:-7}"  # dumps are ~350 MB; the droplet disk is 24 GB
 out="$DIR/kypolitics-$(date +%Y%m%d).dump"
 pg_dump -Fc -d kypolitics -f "$out.part"
 mv "$out.part" "$out"
-find "$DIR" -name 'kypolitics-*.dump' -mtime +"$KEEP_DAYS" -delete
+ls -1t "$DIR"/kypolitics-*.dump | tail -n +"$((KEEP + 1))" | xargs -r rm -f
 echo "wrote $out ($(du -h "$out" | cut -f1)); keeping $(ls "$DIR"/kypolitics-*.dump | wc -l) dumps"

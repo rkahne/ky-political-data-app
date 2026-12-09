@@ -8,7 +8,7 @@ reports to healthchecks.io, which emails when a run fails or doesn't happen.
 |---|---|---|
 | `kpd-legislation` | 06:30 daily, Jan–Apr | `legislation/run_legislation.R`: scrape the current regular session from LRC and replace its rows in `legislative_*` |
 | `kpd-fundraising` | 04:15 Mondays | `run_fundraising.sh`: KREF candidate + outside-group scrapes, then `data-raw/load_kref.R` and `load_kref_ie.R` |
-| `kpd-backup` | 03:30 daily | `server/backup.sh`: `pg_dump` to `/var/backups/kpd`, 21 days kept |
+| `kpd-backup` | 03:30 daily | `server/backup.sh`: `pg_dump` to `/var/backups/kpd`, newest 7 kept |
 
 ## Deploy
 
