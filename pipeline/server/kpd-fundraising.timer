@@ -1,8 +1,8 @@
 [Unit]
-Description=KPD: daily KREF campaign finance pull
+Description=KPD: weekly KREF campaign finance pull
 
 [Timer]
-OnCalendar=*-*-* 04:15:00 America/New_York
+OnCalendar=Mon *-*-* 04:15:00 America/New_York
 Persistent=true
 RandomizedDelaySec=10m
 
